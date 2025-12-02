@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generic CRM - Five9 Integration</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f5;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 350px;
+            background: white;
+            border-right: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            background: #2c3e50;
+            color: white;
+        }
+
+        .sidebar-header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .sidebar-header p {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .contacts-section {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+
+        .contact-item {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .contact-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .contact-item.active {
+            border-color: #3498db;
+            background: #e3f2fd;
+        }
+
+        .contact-name {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .contact-phone {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+
+        .contact-email {
+            color: #7f8c8d;
+            font-size: 12px;
+            margin-top: 3px;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h2 {
+            color: #2c3e50;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+
+        .five9-container {
+            flex: 1;
+            background: white;
+            margin: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .five9-header {
+            padding: 15px 20px;
+            background: #34495e;
+            color: white;
+            font-weight: 600;
+        }
+
+        #five9Frame {
+            flex: 1;
+            border: none;
+            width: 100%;
+        }
+
+        .contact-detail {
+            padding: 20px;
+            background: white;
+            margin: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .contact-detail.hidden {
+            display: none;
+        }
+
+        .detail-field {
+            margin-bottom: 15px;
+        }
+
+        .detail-label {
+            font-size: 12px;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .detail-value {
+            font-size: 16px;
+            color: #2c3e50;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-connected {
+            background: #27ae60;
+        }
+
+        .status-disconnected {
+            background: #e74c3c;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #2c3e50;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        #deleteContactBtn:hover {
+            background: #c0392b !important;
+        }
+
+        .contact-match-item {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .contact-match-item:hover {
+            background: #e9ecef;
+            border-color: #3498db;
+        }
+
+        .contact-match-item.selected {
+            border-color: #3498db;
+            background: #e3f2fd;
+        }
+
+        .match-name {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .match-details {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+
+        .match-company {
+            color: #7f8c8d;
+            font-size: 12px;
+            margin-top: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h1>CRM Contacts</h1>
+                <p>Five9 Integration</p>
+            </div>
+            <div class="contacts-section">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <div class="section-title" style="margin: 0;">All Contacts</div>
+                    <button class="btn btn-primary" onclick="document.getElementById('addContactModal').classList.add('active')" style="padding: 8px 15px; font-size: 12px;">+ Add</button>
+                </div>
+                <div id="contactsList"></div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="header">
+                <h2>Five9 Agent Desktop</h2>
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <div>
+                        <span class="status-indicator" id="connectionStatus"></span>
+                        <span id="statusText">Connecting...</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <label for="screenPopBehavior" style="font-size: 12px; color: #7f8c8d;">Screen Pop:</label>
+                        <select id="screenPopBehavior" style="padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px; background: white; cursor: pointer;" onchange="saveScreenPopBehavior()">
+                            <option value="same">Same Window</option>
+                            <option value="tab">New Tab</option>
+                            <option value="window">New Window</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-secondary" onclick="testSDKUrls()" style="padding: 8px 15px; font-size: 12px;">Test SDK</button>
+                </div>
+            </div>
+
+            <div class="five9-container">
+                <div class="five9-header">Five9 Softphone</div>
+                <iframe id="five9Frame" src="about:blank"></iframe>
+            </div>
+
+            <div class="contact-detail hidden" id="contactDetail">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h3 style="margin: 0;">Contact Details</h3>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-secondary" onclick="closeContactDetail()" style="padding: 8px 15px; font-size: 12px;">Close</button>
+                        <button class="btn" id="deleteContactBtn" onclick="deleteCurrentContact()" style="padding: 8px 15px; font-size: 12px; background: #e74c3c; color: white;">Delete</button>
+                    </div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-label">Name</div>
+                    <div class="detail-value" id="detailName"></div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-label">Phone</div>
+                    <div class="detail-value" id="detailPhone"></div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-label">Email</div>
+                    <div class="detail-value" id="detailEmail"></div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-label">Company</div>
+                    <div class="detail-value" id="detailCompany"></div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-label">Notes</div>
+                    <div class="detail-value" id="detailNotes"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Contact Modal -->
+    <div class="modal" id="addContactModal">
+        <div class="modal-content">
+            <h2>Add New Contact</h2>
+            <form id="addContactForm">
+                <div class="form-group">
+                    <label>Name *</label>
+                    <input type="text" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label>Phone *</label>
+                    <input type="tel" name="phone" required>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" name="email">
+                </div>
+                <div class="form-group">
+                    <label>Company</label>
+                    <input type="text" name="company">
+                </div>
+                <div class="form-group">
+                    <label>Notes</label>
+                    <textarea name="notes" rows="3"></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Contact</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Multiple Contacts Selection Modal -->
+    <div class="modal" id="selectContactModal">
+        <div class="modal-content">
+            <h2>Multiple Contacts Found</h2>
+            <p style="margin-bottom: 20px; color: #7f8c8d;">Multiple contacts found with the same phone number. Please select one:</p>
+            <div id="contactMatchesList" style="max-height: 400px; overflow-y: auto; margin-bottom: 20px;"></div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeSelectContactModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Load Five9 SDK -->
+    <script type="text/javascript" src="https://cdn.prod.us.five9.net/stable/crm-sdk-lib/five9.crm.sdk.js"></script>
+    <script>
+        // API Configuration
+        // Detect API base URL - use Flask server (port 5000) if available, otherwise use current origin
+        function getApiBaseUrl() {
+            // Check if we're already on the Flask server
+            if (window.location.port === '5000' || window.location.hostname === 'localhost' && !window.location.port) {
+                return window.location.origin;
+            }
+            
+            // Try to use Flask server on port 5000
+            const flaskUrl = 'http://localhost:5000';
+            
+            // Allow override via URL parameter
+            const urlParams = new URLSearchParams(window.location.search);
+            const apiUrl = urlParams.get('apiUrl');
+            if (apiUrl) {
+                return apiUrl;
+            }
+            
+            // Default to Flask server
+            return flaskUrl;
+        }
+        
+        const API_BASE_URL = getApiBaseUrl();
+        console.log('API Base URL:', API_BASE_URL);
+        
+        // Screen Pop Behavior Settings
+        const SCREEN_POP_STORAGE_KEY = 'screenPopBehavior';
+        
+        // Load saved screen pop behavior preference
+        function loadScreenPopBehavior() {
+            const saved = localStorage.getItem(SCREEN_POP_STORAGE_KEY);
+            const behavior = saved || 'same'; // Default to same window
+            const select = document.getElementById('screenPopBehavior');
+            if (select) {
+                select.value = behavior;
+            }
+            return behavior;
+        }
+        
+        // Save screen pop behavior preference
+        function saveScreenPopBehavior() {
+            const select = document.getElementById('screenPopBehavior');
+            if (select) {
+                const behavior = select.value;
+                localStorage.setItem(SCREEN_POP_STORAGE_KEY, behavior);
+                console.log('Screen pop behavior saved:', behavior);
+            }
+        }
+        
+        // Get current screen pop behavior
+        function getScreenPopBehavior() {
+            return localStorage.getItem(SCREEN_POP_STORAGE_KEY) || 'same';
+        }
+        
+        // Open contact in new tab or window based on behavior setting
+        function openContactInNewWindow(contact, behavior) {
+            const baseUrl = window.location.origin + window.location.pathname;
+            const contactUrl = `${baseUrl}?contactId=${contact.id}&contactOnly=true`;
+            
+            if (behavior === 'tab') {
+                window.open(contactUrl, '_blank');
+            } else if (behavior === 'window') {
+                window.open(contactUrl, '_blank', 'width=800,height=600,resizable=yes,scrollbars=yes');
+            }
+        }
+        
+        // Check if we're in contact-only mode (for new tab/window opens)
+        function isContactOnlyMode() {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get('contactOnly') === 'true';
+        }
+        
+        // Hide Five9 and other UI elements when in contact-only mode
+        function setupContactOnlyMode() {
+            if (isContactOnlyMode()) {
+                // Hide sidebar
+                const sidebar = document.querySelector('.sidebar');
+                if (sidebar) sidebar.style.display = 'none';
+                
+                // Hide Five9 container
+                const five9Container = document.querySelector('.five9-container');
+                if (five9Container) five9Container.style.display = 'none';
+                
+                // Hide header controls (keep title but hide controls)
+                const headerControls = document.querySelector('.header > div');
+                if (headerControls) headerControls.style.display = 'none';
+                
+                // Change header title
+                const headerTitle = document.querySelector('.header h2');
+                if (headerTitle) headerTitle.textContent = 'Contact Record';
+                
+                // Adjust main content layout
+                const mainContent = document.querySelector('.main-content');
+                if (mainContent) {
+                    mainContent.style.margin = '0';
+                    mainContent.style.padding = '20px';
+                }
+                
+                // Show contact detail immediately (it will be populated by checkUrlForContact)
+                const contactDetail = document.getElementById('contactDetail');
+                if (contactDetail) {
+                    contactDetail.classList.remove('hidden');
+                    contactDetail.style.margin = '0';
+                    contactDetail.style.maxWidth = '100%';
+                }
+            }
+        }
+        
+        // Five9 SDK Configuration
+        let crmApi = null;
+        let interactionApi = null;
+        let currentContact = null;
+
+        // Initialize Five9 SDK - Based on Five9 SDK Samples
+        function initFive9() {
+            // Don't initialize Five9 if we're in contact-only mode
+            if (isContactOnlyMode()) {
+                console.log('Skipping Five9 initialization - contact-only mode');
+                return;
+            }
+            
+            try {
+                // Check if SDK is loaded using the correct API structure
+                if (typeof window.Five9 === 'undefined' || !window.Five9.CrmSdk) {
+                    console.error('Five9 SDK not loaded. window.Five9.CrmSdk is undefined');
+                    console.log('Available window objects:', Object.keys(window).filter(k => k.toLowerCase().includes('five')));
+                    updateStatus('SDK Not Loaded', false);
+                    return;
+                }
+
+                console.log('Initializing Five9 SDK...');
+                console.log('window.Five9.CrmSdk available');
+
+                // Get API instances
+                interactionApi = window.Five9.CrmSdk.interactionApi();
+                crmApi = window.Five9.CrmSdk.crmApi();
+
+                // Register CRM API callbacks
+                crmApi.registerApi({
+                    getAdtConfig: function (params) {
+                        console.log('getAdtConfig called:', params);
+                        var config = {
+                            providerName: 'Generic CRM ADT adapter',
+                            myCallsTodayEnabled: true,
+                            myChatsTodayEnabled: true,
+                            myEmailsTodayEnabled: true,
+                            showContactInfo: false
+                        };
+                        return Promise.resolve(config);
+                    },
+                    search: function (params) {
+                        console.log('Search called:', params);
+                        // Extract phone number from search params
+                        const phoneNumber = params.interactionData?.number || 
+                                         params.number || 
+                                         params.phoneNumber ||
+                                         params.callerId ||
+                                         params.ani;
+                        
+                        if (phoneNumber) {
+                            // Search CRM for contact
+                            return performSearchForSDK(phoneNumber);
+                        }
+                        
+                        return Promise.resolve({crmObjects: [], screenPopObject: null});
+                    },
+                    screenPop: function (params) {
+                        console.log('Screen pop called:', params);
+                        // Extract phone number and trigger screen pop
+                        const phoneNumber = params.interactionData?.number || 
+                                         params.number || 
+                                         params.phoneNumber ||
+                                         params.callerId ||
+                                         params.ani;
+                        
+                        if (phoneNumber) {
+                            handleScreenPop({ phoneNumber: phoneNumber });
+                        }
+                    },
+                    saveLog: function (params) {
+                        console.log('Save log called:', params);
+                        // Handle saving call log to CRM
+                    },
+                    getTodayCallsCount: function (params) {
+                        return Promise.resolve(0);
+                    },
+                    getTodayChatsCount: function (params) {
+                        return Promise.resolve(0);
+                    },
+                    getTodayEmailsCount: function (params) {
+                        return Promise.resolve(0);
+                    }
+                });
+
+                // Subscribe to Interaction API events
+                interactionApi.subscribe({
+                    callStarted: function (params) {
+                        console.log('Call started:', params);
+                        updateStatus('Connected', true);
+                        // Extract phone number from call data
+                        const phoneNumber = params.callData?.number || 
+                                         params.callData?.phoneNumber ||
+                                         params.callData?.callerId ||
+                                         params.callData?.ani ||
+                                         params.number ||
+                                         params.phoneNumber;
+                        
+                        if (phoneNumber) {
+                            handleScreenPop({ phoneNumber: phoneNumber });
+                        }
+                    },
+                    callAccepted: function (params) {
+                        console.log('Call accepted:', params);
+                        updateStatus('Connected', true);
+                        // Extract phone number and trigger screen pop
+                        const phoneNumber = params.callData?.number || 
+                                         params.callData?.phoneNumber ||
+                                         params.callData?.callerId ||
+                                         params.callData?.ani ||
+                                         params.number ||
+                                         params.phoneNumber;
+                        
+                        if (phoneNumber) {
+                            handleScreenPop({ phoneNumber: phoneNumber });
+                        }
+                    },
+                    callFinished: function (params) {
+                        console.log('Call finished:', params);
+                        updateStatus('Disconnected', false);
+                    },
+                    callEnded: function (params) {
+                        console.log('Call ended:', params);
+                        updateStatus('Disconnected', false);
+                    },
+                    callRejected: function (params) {
+                        console.log('Call rejected:', params);
+                        updateStatus('Disconnected', false);
+                    }
+                });
+
+                // Configure ADT URL with required parameters
+                const adtUrl = getAdtUrl();
+                const five9Frame = document.getElementById('five9Frame');
+                
+                if (adtUrl) {
+                    // Add required parameters for CRM API
+                    const separator = adtUrl.includes('?') ? '&' : '?';
+                    const fullAdtUrl = adtUrl + separator + 'f9crmapi=true&f9verticalthreshold=300px';
+                    
+                    console.log('Loading Five9 ADT from:', fullAdtUrl);
+                    five9Frame.src = fullAdtUrl;
+                    
+                    five9Frame.addEventListener('load', function() {
+                        console.log('Five9 ADT iframe loaded successfully');
+                        updateStatus('SDK Ready', true);
+                    });
+                    
+                    five9Frame.addEventListener('error', function() {
+                        console.error('Error loading Five9 ADT iframe');
+                        updateStatus('ADT Load Error', false);
+                    });
+                } else {
+                    console.warn('Five9 ADT URL not configured');
+                    five9Frame.src = 'about:blank';
+                }
+
+                console.log('Five9 SDK initialized successfully');
+            } catch (error) {
+                console.error('Error initializing Five9 SDK:', error);
+                updateStatus('SDK Error', false);
+            }
+        }
+
+        // Get ADT URL from environment or use default
+        function getAdtUrl() {
+            // In production, this should come from your Five9 configuration
+            // For now, you can set it via URL parameter or environment variable
+            const urlParams = new URLSearchParams(window.location.search);
+            const adtUrl = urlParams.get('adtUrl');
+            
+            if (adtUrl) {
+                return decodeURIComponent(adtUrl);
+            }
+            
+            // Default ADT URL - based on Five9 SDK samples
+            // The f9crmapi=true parameter will be added automatically
+            return 'https://app.five9.com/clients/integrations/adt.li.main.html';
+        }
+
+        // Handle screen pop - search for contact by phone number
+        async function handleScreenPop(data) {
+            const phoneNumber = data.phoneNumber || data.phone || data.callerId || data.ani;
+            
+            if (!phoneNumber) {
+                console.warn('No phone number in screen pop data:', data);
+                return;
+            }
+
+            console.log('Searching for contact with phone:', phoneNumber);
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/contacts/by-phone/${encodeURIComponent(phoneNumber)}`);
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    console.log('Search result:', result);
+                    console.log('Result type:', typeof result);
+                    console.log('Has multiple property:', 'multiple' in result);
+                    console.log('Multiple value:', result.multiple);
+                    console.log('Has matches property:', 'matches' in result);
+                    console.log('Matches is array:', Array.isArray(result.matches));
+                    
+                    // Check if multiple matches were returned
+                    // Backend returns {multiple: true, count: X, matches: [...]} for multiple matches
+                    // Check for multiple matches first (more specific condition)
+                    if (result && 
+                        typeof result === 'object' && 
+                        !Array.isArray(result) &&
+                        result.hasOwnProperty('multiple') && 
+                        result.multiple === true && 
+                        result.hasOwnProperty('matches') &&
+                        Array.isArray(result.matches) &&
+                        result.matches.length > 0) {
+                        console.log(`Found ${result.count} contacts with phone:`, phoneNumber);
+                        showContactSelectionModal(result.matches, phoneNumber);
+                    } else if (result && 
+                               typeof result === 'object' && 
+                               !Array.isArray(result) &&
+                               result.hasOwnProperty('id') && 
+                               !result.hasOwnProperty('multiple')) {
+                        // Single contact found (has id property, but no multiple property)
+                        const contact = result;
+                        console.log('Found single contact:', contact);
+                        
+                        // Check screen pop behavior setting
+                        const behavior = getScreenPopBehavior();
+                        console.log('Screen pop behavior:', behavior);
+                        
+                        if (behavior === 'same') {
+                            // Display in same window (default behavior)
+                            displayContact(contact);
+                        } else {
+                            // Open in new tab or window
+                            openContactInNewWindow(contact, behavior);
+                        }
+                        
+                        // Notify Five9 that screen pop was successful
+                        if (five9Api && five9Api.objectVisited) {
+                            five9Api.objectVisited({
+                                objectId: contact.id.toString(),
+                                objectType: 'Contact'
+                            });
+                        }
+                    } else {
+                        // Unexpected response format
+                        console.warn('Unexpected response format:', result);
+                        console.warn('Result keys:', Object.keys(result || {}));
+                        showNoContactFound(phoneNumber);
+                    }
+                } else {
+                    // Try to parse error response
+                    const errorData = await response.json().catch(() => ({}));
+                    console.log('No contact found for phone number:', phoneNumber, 'Response:', errorData);
+                    showNoContactFound(phoneNumber);
+                }
+            } catch (error) {
+                console.error('Error searching for contact:', error);
+                showNoContactFound(phoneNumber);
+            }
+        }
+
+        // Perform search for Five9 SDK (returns CRM objects format)
+        async function performSearchForSDK(phoneNumber) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/contacts/by-phone/${encodeURIComponent(phoneNumber)}`);
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    console.log('SDK Search result:', result);
+                    
+                    // Handle multiple matches - return all as CRM objects
+                    let contacts = [];
+                    if (result && typeof result === 'object' && result.multiple === true && Array.isArray(result.matches)) {
+                        contacts = result.matches;
+                    } else if (result && result.id) {
+                        // Single contact
+                        contacts = [result];
+                    } else {
+                        // Unexpected format
+                        console.warn('Unexpected result format in SDK search:', result);
+                        contacts = [];
+                    }
+                    
+                    // Format all contacts as Five9 CRM objects
+                    const crmObjects = contacts.map(contact => ({
+                        id: contact.id.toString(),
+                        label: 'Contact',
+                        name: contact.name,
+                        isWho: true,
+                        isWhat: false,
+                        fields: [
+                            { displayName: 'Phone', value: contact.phone },
+                            { displayName: 'Email', value: contact.email || '' },
+                            { displayName: 'Company', value: contact.company || '' }
+                        ]
+                    }));
+                    
+                    return Promise.resolve({
+                        crmObjects: crmObjects,
+                        screenPopObject: crmObjects.length > 0 ? crmObjects[0] : null
+                    });
+                } else {
+                    return Promise.resolve({crmObjects: [], screenPopObject: null});
+                }
+            } catch (error) {
+                console.error('Search error:', error);
+                return Promise.resolve({crmObjects: [], screenPopObject: null});
+            }
+        }
+
+        // Perform search (for Five9 search functionality)
+        function performSearch(searchData) {
+            // This can be used for Five9's search functionality
+            return new Promise((resolve) => {
+                const query = searchData.query || '';
+                fetch(`${API_BASE_URL}/api/contacts/search?phone=${encodeURIComponent(query)}`)
+                    .then(res => res.json())
+                    .then(results => {
+                        resolve(results.map(contact => ({
+                            id: contact.id.toString(),
+                            name: contact.name,
+                            phone: contact.phone,
+                            email: contact.email
+                        })));
+                    })
+                    .catch(error => {
+                        console.error('Search error:', error);
+                        resolve([]);
+                    });
+            });
+        }
+
+        // Display contact details
+        function displayContact(contact) {
+            currentContact = contact;
+            document.getElementById('detailName').textContent = contact.name || 'N/A';
+            document.getElementById('detailPhone').textContent = contact.phone || 'N/A';
+            document.getElementById('detailEmail').textContent = contact.email || 'N/A';
+            document.getElementById('detailCompany').textContent = contact.company || 'N/A';
+            document.getElementById('detailNotes').textContent = contact.notes || 'N/A';
+            
+            // Show delete button for actual contacts
+            document.getElementById('deleteContactBtn').style.display = 'inline-block';
+            
+            document.getElementById('contactDetail').classList.remove('hidden');
+            
+            // Highlight contact in sidebar
+            highlightContact(contact.id);
+        }
+
+        // Close contact detail view
+        function closeContactDetail() {
+            document.getElementById('contactDetail').classList.add('hidden');
+            currentContact = null;
+            
+            // Remove highlight from sidebar
+            document.querySelectorAll('.contact-item').forEach(item => {
+                item.classList.remove('active');
+            });
+        }
+
+        // Delete current contact
+        async function deleteCurrentContact() {
+            if (!currentContact || !currentContact.id) {
+                alert('No contact selected to delete');
+                return;
+            }
+
+            const contactName = currentContact.name || 'this contact';
+            if (!confirm(`Are you sure you want to delete ${contactName}? This action cannot be undone.`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/contacts/${currentContact.id}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    // Close the contact detail view
+                    closeContactDetail();
+                    
+                    // Reload contacts list
+                    loadContacts();
+                    
+                    console.log('Contact deleted successfully');
+                } else {
+                    const errorData = await response.json().catch(() => ({}));
+                    const errorMessage = errorData.error || `Error deleting contact (${response.status})`;
+                    alert(errorMessage);
+                    console.error('Error deleting contact:', errorData);
+                }
+            } catch (error) {
+                console.error('Error deleting contact:', error);
+                alert(`Error deleting contact: ${error.message}`);
+            }
+        }
+
+        // Highlight contact in sidebar
+        function highlightContact(contactId) {
+            document.querySelectorAll('.contact-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.contactId == contactId) {
+                    item.classList.add('active');
+                }
+            });
+        }
+
+        // Show message when no contact found
+        function showNoContactFound(phoneNumber) {
+            document.getElementById('detailName').textContent = 'Unknown Caller';
+            document.getElementById('detailPhone').textContent = phoneNumber;
+            document.getElementById('detailEmail').textContent = 'N/A';
+            document.getElementById('detailCompany').textContent = 'N/A';
+            document.getElementById('detailNotes').textContent = 'No CRM record found for this phone number';
+            
+            // Hide delete button for unknown callers
+            document.getElementById('deleteContactBtn').style.display = 'none';
+            currentContact = null;
+            
+            document.getElementById('contactDetail').classList.remove('hidden');
+        }
+
+        // Update connection status
+        function updateStatus(text, connected) {
+            document.getElementById('statusText').textContent = text;
+            const indicator = document.getElementById('connectionStatus');
+            indicator.classList.remove('status-connected', 'status-disconnected');
+            indicator.classList.add(connected ? 'status-connected' : 'status-disconnected');
+        }
+
+        // Load contacts list
+        async function loadContacts() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/contacts`);
+                const contacts = await response.json();
+                
+                const contactsList = document.getElementById('contactsList');
+                contactsList.innerHTML = '';
+                
+                contacts.forEach(contact => {
+                    const item = document.createElement('div');
+                    item.className = 'contact-item';
+                    item.dataset.contactId = contact.id;
+                    item.innerHTML = `
+                        <div class="contact-name">${contact.name}</div>
+                        <div class="contact-phone">${contact.phone}</div>
+                        <div class="contact-email">${contact.email || ''}</div>
+                    `;
+                    item.onclick = () => displayContact(contact);
+                    contactsList.appendChild(item);
+                });
+            } catch (error) {
+                console.error('Error loading contacts:', error);
+            }
+        }
+
+        // Modal functions
+        function closeModal() {
+            document.getElementById('addContactModal').classList.remove('active');
+            document.getElementById('addContactForm').reset();
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('addContactModal').addEventListener('click', (e) => {
+            if (e.target.id === 'addContactModal') {
+                closeModal();
+            }
+        });
+
+        // Show contact selection modal when multiple matches found
+        function showContactSelectionModal(contacts, phoneNumber) {
+            const modal = document.getElementById('selectContactModal');
+            const listContainer = document.getElementById('contactMatchesList');
+            
+            listContainer.innerHTML = '';
+            
+            contacts.forEach((contact, index) => {
+                const item = document.createElement('div');
+                item.className = 'contact-match-item';
+                item.innerHTML = `
+                    <div class="match-name">${contact.name || 'Unknown'}</div>
+                    <div class="match-details">${contact.email || 'No email'}</div>
+                    <div class="match-company">${contact.company || 'No company'}</div>
+                `;
+                item.onclick = () => {
+                    // Select this contact
+                    closeSelectContactModal();
+                    
+                    // Check screen pop behavior setting
+                    const behavior = getScreenPopBehavior();
+                    
+                    if (behavior === 'same') {
+                        // Display in same window
+                        displayContact(contact);
+                    } else {
+                        // Open in new tab or window
+                        openContactInNewWindow(contact, behavior);
+                    }
+                    
+                    // Notify Five9 that screen pop was successful
+                    if (five9Api && five9Api.objectVisited) {
+                        five9Api.objectVisited({
+                            objectId: contact.id.toString(),
+                            objectType: 'Contact'
+                        });
+                    }
+                };
+                listContainer.appendChild(item);
+            });
+            
+            modal.classList.add('active');
+        }
+
+        // Close contact selection modal
+        function closeSelectContactModal() {
+            document.getElementById('selectContactModal').classList.remove('active');
+        }
+
+        // Close selection modal when clicking outside
+        document.getElementById('selectContactModal').addEventListener('click', (e) => {
+            if (e.target.id === 'selectContactModal') {
+                closeSelectContactModal();
+            }
+        });
+
+        // Add contact form handler
+        document.getElementById('addContactForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const contactData = {
+                name: formData.get('name'),
+                phone: formData.get('phone'),
+                email: formData.get('email'),
+                company: formData.get('company'),
+                notes: formData.get('notes')
+            };
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/contacts`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(contactData)
+                });
+
+                if (response.ok) {
+                    closeModal();
+                    loadContacts();
+                } else {
+                    // Try to get error message from response
+                    const errorData = await response.json().catch(() => ({}));
+                    const errorMessage = errorData.error || `Error creating contact (${response.status})`;
+                    alert(errorMessage);
+                    console.error('Error creating contact:', errorData);
+                }
+            } catch (error) {
+                console.error('Error creating contact:', error);
+                alert(`Error creating contact: ${error.message}`);
+            }
+        });
+
+        // Test SDK availability
+        function testSDKUrls() {
+            console.log('Testing Five9 SDK availability...');
+            updateStatus('Testing SDK...', false);
+            
+            if (typeof window.Five9 !== 'undefined' && window.Five9.CrmSdk) {
+                console.log('✓ Five9 SDK is loaded and available');
+                console.log('window.Five9:', window.Five9);
+                updateStatus('SDK Available', true);
+                initFive9();
+            } else {
+                console.error('✗ Five9 SDK not available');
+                console.log('window.Five9:', typeof window.Five9);
+                console.log('Available window objects:', Object.keys(window).filter(k => k.toLowerCase().includes('five')));
+                updateStatus('SDK Not Available - Check Console', false);
+                alert('Five9 SDK not loaded. Check browser console for details.\n\nPossible issues:\n- SDK script failed to load\n- CORS blocking\n- Network/firewall restrictions\n- Browser extension required\n- Third-party cookies disabled');
+            }
+        }
+
+        // Wait for SDK to load, then initialize
+        function waitForSDKAndInit(maxAttempts = 20, interval = 500) {
+            // Don't wait for SDK if we're in contact-only mode
+            if (isContactOnlyMode()) {
+                console.log('Skipping Five9 SDK wait - contact-only mode');
+                return;
+            }
+            
+            let attempts = 0;
+            
+            function checkSDK() {
+                attempts++;
+                
+                if (typeof window.Five9 !== 'undefined' && window.Five9.CrmSdk) {
+                    console.log('Five9 SDK detected, initializing...');
+                    initFive9();
+                    return;
+                }
+                
+                if (attempts >= maxAttempts) {
+                    console.error('Five9 SDK failed to load after', maxAttempts, 'attempts');
+                    updateStatus('SDK Not Loaded', false);
+                    return;
+                }
+                
+                if (attempts % 5 === 0) {
+                    console.log('Waiting for Five9 SDK... attempt', attempts, 'of', maxAttempts);
+                }
+                
+                setTimeout(checkSDK, interval);
+            }
+            
+            checkSDK();
+        }
+
+        // Check for contactId in URL and display contact if present
+        async function checkUrlForContact() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const contactId = urlParams.get('contactId');
+            
+            if (contactId) {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/api/contacts/${contactId}`);
+                    if (response.ok) {
+                        const contact = await response.json();
+                        displayContact(contact);
+                    } else {
+                        console.warn('Contact not found for ID:', contactId);
+                    }
+                } catch (error) {
+                    console.error('Error loading contact from URL:', error);
+                }
+            }
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check if we're in contact-only mode first
+            if (isContactOnlyMode()) {
+                // Setup contact-only mode (hide Five9, sidebar, etc.)
+                setupContactOnlyMode();
+                
+                // Load and display contact from URL
+                checkUrlForContact();
+            } else {
+                // Normal mode - load everything
+                // Load screen pop behavior preference
+                loadScreenPopBehavior();
+                
+                // Load contacts list
+                loadContacts();
+                
+                // Wait for SDK to load, then initialize
+                waitForSDKAndInit();
+            }
+        });
+    </script>
+</body>
+</html>
+
